@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭风险诊断评估工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- 配置Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#f97316',
+                        success: '#10b981',
+                        warning: '#f59e0b',
+                        danger: '#ef4444',
+                        neutral: '#f3f4f6',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .form-section {
+                @apply bg-white rounded-xl shadow-md p-6 mb-6 transition-all duration-300 hover:shadow-lg;
+            }
+            .form-label {
+                @apply block text-sm font-medium text-gray-700 mb-1;
+            }
+            .form-input {
+                @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors;
+            }
+            .form-select {
+                @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors;
+            }
+            .form-textarea {
+                @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors min-h-[100px] resize-y;
+            }
+            .risk-tag {
+                @apply px-2 py-1 rounded-full text-xs font-medium;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-6 py-3 rounded-md hover:bg-primary/90 transition-colors duration-200 shadow-sm font-medium;
+            }
+            .btn-secondary {
+                @apply bg-gray-200 text-gray-800 px-6 py-3 rounded-md hover:bg-gray-300 transition-colors duration-200 shadow-sm font-medium;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center">
+                <i class="fa-solid fa-shield text-primary text-2xl mr-3"></i>
+                <h1 class="text-xl font-bold text-gray-800">家庭风险诊断评估工具</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="save-btn" class="flex items-center text-primary hover:text-primary/80 transition-colors">
+                    <i class="fa-solid fa-save mr-1"></i> 保存
+                </button>
+                <button id="export-excel-btn" class="flex items-center text-primary hover:text-primary/80 transition-colors">
+                    <i class="fa-solid fa-file-excel mr-1"></i> 导出Excel
+                </button>
+                <button id="share-btn" class="flex items-center text-primary hover:text-primary/80 transition-colors">
+                    <i class="fa-solid fa-share-alt mr-1"></i> 分享
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- 介绍部分 -->
+        <div class="bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-2 flex items-center">
+                <i class="fa-solid fa-info-circle text-primary mr-2"></i> 关于本工具
+            </h2>
+            <p class="text-gray-700">
+                本工具帮助您全面了解家庭财务状况，通过填写家庭基本信息、收入、资产、负债、保险和投资等情况，
+                系统将自动生成家庭风险诊断报告，识别潜在风险点并提供管理建议，助力您更好地规划家庭财务安全。
+            </p>
+        </div>
+
+        <!-- 表单部分 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- 左侧：表单 -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- 家庭基本信息 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-users text-primary mr-2"></i> 家庭基本信息
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="family-name">家庭名称/户主姓名</label>
+                            <input type="text" id="family-name" class="form-input" placeholder="例如：张先生家庭">
+                        </div>
+                        <div>
+                            <label class="form-label" for="family-size">家庭成员数量</label>
+                            <input type="number" id="family-size" class="form-input" min="1" value="3">
+                        </div>
+                        <div>
+                            <label class="form-label" for="children-count">未成年子女数量</label>
+                            <input type="number" id="children-count" class="form-input" min="0" value="0">
+                        </div>
+                        <div>
+                            <label class="form-label" for="elderly-count">需要赡养的老人数量</label>
+                            <input type="number" id="elderly-count" class="form-input" min="0" value="0">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="form-label" for="family-description">家庭成员情况说明</label>
+                            <textarea id="family-description" class="form-textarea" placeholder="请简要描述家庭成员构成，如：夫妻二人，一个5岁孩子，双方父母健在等"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 收入情况 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-money-bill-wave text-primary mr-2"></i> 家庭收入情况
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="form-label" for="monthly-income">月总收入(元)</label>
+                            <input type="number" id="monthly-income" class="form-input" min="0" placeholder="所有家庭成员的月收入总和">
+                        </div>
+                        <div>
+                            <label class="form-label" for="monthly-expense">月总支出(元)</label>
+                            <input type="number" id="monthly-expense" class="form-input" min="0" placeholder="家庭每月固定支出总和">
+                        </div>
+                    </div>
+                    
+                    <h4 class="font-medium text-gray-700 mb-3">收入来源明细</h4>
+                    <div id="income-sources">
+                        <div class="income-source-item grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 rounded-md">
+                            <div>
+                                <label class="form-label" for="income-type-1">收入类型</label>
+                                <select class="form-select" id="income-type-1">
+                                    <option value="salary">工资</option>
+                                    <option value="bonus">奖金</option>
+                                    <option value="business">经营收入</option>
+                                    <option value="rent">租金收入</option>
+                                    <option value="investment">投资收益</option>
+                                    <option value="pension">退休金</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="income-amount-1">月收入金额(元)</label>
+                                <input type="number" id="income-amount-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label">稳定性</label>
+                                <select class="form-select" id="income-stability-1">
+                                    <option value="stable">稳定</option>
+                                    <option value="relatively-stable">较稳定</option>
+                                    <option value="unstable">不稳定</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="add-income-source" class="text-primary hover:text-primary/80 text-sm flex items-center transition-colors">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> 添加收入来源
+                    </button>
+                </section>
+
+                <!-- 资产情况 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-boxes-stacked text-primary mr-2"></i> 家庭资产情况
+                    </h3>
+                    
+                    <h4 class="font-medium text-gray-700 mb-3">房产情况</h4>
+                    <div id="properties">
+                        <div class="property-item grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 rounded-md">
+                            <div>
+                                <label class="form-label" for="property-type-1">房产类型</label>
+                                <select class="form-select" id="property-type-1">
+                                    <option value="residential">住宅</option>
+                                    <option value="commercial">商业地产</option>
+                                    <option value="office">写字楼</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="property-value-1">估值(万元)</label>
+                                <input type="number" id="property-value-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label" for="property-status-1">状态</label>
+                                <select class="form-select" id="property-status-1">
+                                    <option value="self-occupied">自住</option>
+                                    <option value="rented">出租</option>
+                                    <option value="vacant">空置</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="add-property" class="text-primary hover:text-primary/80 text-sm flex items-center transition-colors mb-6">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> 添加房产
+                    </button>
+                    
+                    <h4 class="font-medium text-gray-700 mb-3">金融资产</h4>
+                    <div id="financial-assets">
+                        <div class="financial-asset-item grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 rounded-md">
+                            <div>
+                                <label class="form-label" for="asset-type-1">资产类型</label>
+                                <select class="form-select" id="asset-type-1">
+                                    <option value="savings">活期存款</option>
+                                    <option value="fixed-deposit">定期存款</option>
+                                    <option value="money-market">货币基金</option>
+                                    <option value="fund">基金</option>
+                                    <option value="stock">股票</option>
+                                    <option value="bond">债券</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="asset-amount-1">金额(元)</label>
+                                <input type="number" id="asset-amount-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label" for="asset-liquidity-1">流动性</label>
+                                <select class="form-select" id="asset-liquidity-1">
+                                    <option value="high">高 (可随时取用)</option>
+                                    <option value="medium">中 (1-30天)</option>
+                                    <option value="low">低 (30天以上)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="add-financial-asset" class="text-primary hover:text-primary/80 text-sm flex items-center transition-colors">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> 添加金融资产
+                    </button>
+                </section>
+
+                <!-- 负债情况 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-credit-card text-primary mr-2"></i> 家庭负债情况
+                    </h3>
+                    
+                    <div id="liabilities">
+                        <div class="liability-item grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-3 bg-gray-50 rounded-md">
+                            <div>
+                                <label class="form-label" for="liability-type-1">负债类型</label>
+                                <select class="form-select" id="liability-type-1">
+                                    <option value="mortgage">房贷</option>
+                                    <option value="car-loan">车贷</option>
+                                    <option value="credit-card">信用卡欠款</option>
+                                    <option value="consumer-loan">消费贷</option>
+                                    <option value="business-loan">经营贷</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="liability-amount-1">总金额(元)</label>
+                                <input type="number" id="liability-amount-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label" for="liability-monthly-1">月还款额(元)</label>
+                                <input type="number" id="liability-monthly-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label" for="liability-term-1">剩余期限(月)</label>
+                                <input type="number" id="liability-term-1" class="form-input" min="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="add-liability" class="text-primary hover:text-primary/80 text-sm flex items-center transition-colors">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> 添加负债
+                    </button>
+                </section>
+
+                <!-- 保险情况 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-shield-alt text-primary mr-2"></i> 家庭保险情况
+                    </h3>
+                    
+                    <div id="insurances">
+                        <div class="insurance-item grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-3 bg-gray-50 rounded-md">
+                            <div>
+                                <label class="form-label" for="insurance-person-1">被保险人</label>
+                                <input type="text" id="insurance-person-1" class="form-input" placeholder="例如：张先生">
+                            </div>
+                            <div>
+                                <label class="form-label" for="insurance-type-1">保险类型</label>
+                                <select class="form-select" id="insurance-type-1">
+                                    <option value="medical">医疗保险</option>
+                                    <option value="critical-illness">重大疾病保险</option>
+                                    <option value="life">人寿保险</option>
+                                    <option value="accident">意外保险</option>
+                                    <option value="disability">伤残保险</option>
+                                    <option value="property">财产保险</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="insurance-coverage-1">保额(万元)</label>
+                                <input type="number" id="insurance-coverage-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label" for="insurance-premium-1">年保费(元)</label>
+                                <input type="number" id="insurance-premium-1" class="form-input" min="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="add-insurance" class="text-primary hover:text-primary/80 text-sm flex items-center transition-colors">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> 添加保险
+                    </button>
+                </section>
+
+                <!-- 投资情况 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-chart-line text-primary mr-2"></i> 家庭投资情况
+                    </h3>
+                    
+                    <div id="investments">
+                        <div class="investment-item grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-3 bg-gray-50 rounded-md">
+                            <div>
+                                <label class="form-label" for="investment-type-1">投资类型</label>
+                                <select class="form-select" id="investment-type-1">
+                                    <option value="stock">股票</option>
+                                    <option value="fund">基金</option>
+                                    <option value="bond">债券</option>
+                                    <option value="real-estate">房产投资</option>
+                                    <option value="crypto">加密货币</option>
+                                    <option value="business">实业投资</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label" for="investment-amount-1">投资金额(元)</label>
+                                <input type="number" id="investment-amount-1" class="form-input" min="0">
+                            </div>
+                            <div>
+                                <label class="form-label" for="investment-return-1">预期年化收益(%)</label>
+                                <input type="number" id="investment-return-1" class="form-input" min="0" step="0.1">
+                            </div>
+                            <div>
+                                <label class="form-label" for="investment-risk-1">风险等级</label>
+                                <select class="form-select" id="investment-risk-1">
+                                    <option value="low">低风险</option>
+                                    <option value="medium">中风险</option>
+                                    <option value="high">高风险</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="add-investment" class="text-primary hover:text-primary/80 text-sm flex items-center transition-colors">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> 添加投资
+                    </button>
+                </section>
+
+                <!-- 其他信息 -->
+                <section class="form-section">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-comment-dots text-primary mr-2"></i> 其他信息
+                    </h3>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="form-label" for="emergency-fund">应急资金(元)</label>
+                            <input type="number" id="emergency-fund" class="form-input" min="0" placeholder="可随时动用的应急储备金">
+                        </div>
+                        <div>
+                            <label class="form-label" for="financial-goals">家庭财务目标</label>
+                            <textarea id="financial-goals" class="form-textarea" placeholder="例如：5年内换房，10年内准备子女教育金，20年退休金规划等"></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label" for="concerns">主要担忧或风险顾虑</label>
+                            <textarea id="concerns" class="form-textarea" placeholder="例如：担心失业，疾病风险，投资亏损等"></textarea>
+                        </div>
+                        <div>
+                            <label class="form-label" for="other-info">其他需要说明的信息</label>
+                            <textarea id="other-info" class="form-textarea"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 生成报告按钮 -->
+                <div class="flex justify-center mt-8">
+                    <button id="generate-report" class="btn-primary flex items-center">
+                        <i class="fa-solid fa-file-pen mr-2"></i> 生成家庭风险诊断报告
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧：报告区域 -->
+            <div class="lg:col-span-1">
+                <div class="sticky top-24 bg-white rounded-xl shadow-md p-6 h-fit">
+                    <h3 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa-solid fa-file-text text-primary mr-2"></i> 家庭风险诊断报告
+                    </h3>
+                    
+                    <div id="report-placeholder" class="py-12 text-center text-gray-500">
+                        <i class="fa-solid fa-file-pen text-5xl mb-4 text-gray-300"></i>
+                        <p>填写左侧信息并点击"生成家庭风险诊断报告"按钮</p>
+                    </div>
+                    
+                    <div id="report-content" class="hidden space-y-6">
+                        <!-- 报告内容将在这里动态生成 -->
+                    </div>
+                    
+                    <div id="report-actions" class="hidden mt-6 pt-6 border-t border-gray-200 flex flex-col space-y-3">
+                        <button id="download-report" class="btn-primary flex items-center justify-center">
+                            <i class="fa-solid fa-download mr-2"></i> 下载报告
+                        </button>
+                        <button id="print-report" class="btn-secondary flex items-center justify-center">
+                            <i class="fa-solid fa-print mr-2"></i> 打印报告
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="container mx-auto px-4 py-6">
+            <div class="text-center text-gray-500 text-sm">
+                <p>© 2023 家庭风险诊断评估工具 | 本工具仅提供参考，不构成专业财务建议</p>
+                <p class="mt-1">如有疑问，请咨询专业财务顾问</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 分享模态框 -->
+    <div id="share-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">分享评估工具</h3>
+                <button id="close-share-modal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="mb-4">
+                <label class="form-label" for="share-link">复制链接分享给客户</label>
+                <div class="flex">
+                    <input type="text" id="share-link" class="form-input rounded-r-none" value="" readonly>
+                    <button id="copy-link" class="bg-primary text-white px-3 py-2 rounded-r-md hover:bg-primary/90 transition-colors">
+                        <i class="fa-solid fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex justify-center space-x-4 mt-6">
+                <button class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white hover:bg-blue-600 transition-colors">
+                    <i class="fa-brands fa-weixin"></i>
+                </button>
+                <button class="w-10 h-10 rounded-full bg-green-500 flex items-center justify-center text-white hover:bg-green-600 transition-colors">
+                    <i class="fa-brands fa-qq"></i>
+                </button>
+                <button class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white hover:bg-blue-700 transition-colors">
+                    <i class="fa-brands fa-weibo"></i>
+                </button>
+                <button class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center text-white hover:bg-gray-800 transition-colors">
+                    <i class="fa-brands fa-telegram"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知提示 -->
+    <div id="notification" class="fixed bottom-4 right-4 p-4 rounded-lg shadow-lg transform transition-all duration-300 translate-y-20 opacity-0 z-50 flex items-center">
+        <i id="notification-icon" class="mr-2"></i>
+        <span id="notification-message"></span>
+    </div>
+
+    <script>
+        // 全局变量
+        let incomeSourceCount = 1;
+        let propertyCount = 1;
+        let financialAssetCount = 1;
+        let liabilityCount = 1;
+        let insuranceCount = 1;
+        let investmentCount = 1;
+        
+        // DOM元素
+        const incomeSourcesContainer = document.getElementById('income-sources');
+        const propertiesContainer = document.getElementById('properties');
+        const financialAssetsContainer = document.getElementById('financial-assets');
+        const liabilitiesContainer = document.getElementById('liabilities');
+        const insurancesContainer = document.getElementById('insurances');
+        const investmentsContainer = document.getElementById('investments');
+        const generateReportBtn = document.getElementById('generate-report');
+        const reportPlaceholder = document.getElementById('report-placeholder');
+        const reportContent = document.getElementById('report-content');
+        const reportActions = document.getElementById('report-actions');
+        const saveBtn = document.getElementById('save-btn');
+        const exportExcelBtn = document.getElementById('export-excel-btn');
+        const shareBtn = document.getElementById('share-btn');
+        const shareModal = document.getElementById('share-modal');
+        const closeShareModal = document.getElementById('close-share-modal');
+        const shareLinkInput = document.getElementById('share-link');
+        const copyLinkBtn = document.getElementById('copy-link');
+        const downloadReportBtn = document.getElementById('download-report');
+        const printReportBtn = document.getElementById('print-report');
+        const notification = document.getElementById('notification');
+        const notificationMessage = document.getElementById('notification-message');
+        const notificationIcon = document.getElementById('notification-icon');
+        
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            // 设置分享链接
+            shareLinkInput.value = window.location.href;
+            
+            // 尝试从本地存储加载数据
+            loadFromLocalStorage();
+        });
+        
+        // 添加收入来源
+        document.getElementById('add-income-source').addEventListener('click', () => {
+            incomeSourceCount++;
+            const newIncomeSource = document.createElement('div');
+            newIncomeSource.className = 'income-source-item grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 rounded-md';
+            newIncomeSource.innerHTML = `
+                <div>
+                    <label class="form-label" for="income-type-${incomeSourceCount}">收入类型</label>
+                    <select class="form-select" id="income-type-${incomeSourceCount}">
+                        <option value="salary">工资</option>
+                        <option value="bonus">奖金</option>
+                        <option value="business">经营收入</option>
+                        <option value="rent">租金收入</option>
+                        <option value="investment">投资收益</option>
+                        <option value="pension">退休金</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="income-amount-${incomeSourceCount}">月收入金额(元)</label>
+                    <input type="number" id="income-amount-${incomeSourceCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="income-stability-${incomeSourceCount}">稳定性</label>
+                    <select class="form-select" id="income-stability-${incomeSourceCount}">
+                        <option value="stable">稳定</option>
+                        <option value="relatively-stable">较稳定</option>
+                        <option value="unstable">不稳定</option>
+                    </select>
+                </div>
+            `;
+            incomeSourcesContainer.appendChild(newIncomeSource);
+        });
+        
+        // 添加房产
+        document.getElementById('add-property').addEventListener('click', () => {
+            propertyCount++;
+            const newProperty = document.createElement('div');
+            newProperty.className = 'property-item grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 rounded-md';
+            newProperty.innerHTML = `
+                <div>
+                    <label class="form-label" for="property-type-${propertyCount}">房产类型</label>
+                    <select class="form-select" id="property-type-${propertyCount}">
+                        <option value="residential">住宅</option>
+                        <option value="commercial">商业地产</option>
+                        <option value="office">写字楼</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="property-value-${propertyCount}">估值(万元)</label>
+                    <input type="number" id="property-value-${propertyCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="property-status-${propertyCount}">状态</label>
+                    <select class="form-select" id="property-status-${propertyCount}">
+                        <option value="self-occupied">自住</option>
+                        <option value="rented">出租</option>
+                        <option value="vacant">空置</option>
+                    </select>
+                </div>
+            `;
+            propertiesContainer.appendChild(newProperty);
+        });
+        
+        // 添加金融资产
+        document.getElementById('add-financial-asset').addEventListener('click', () => {
+            financialAssetCount++;
+            const newFinancialAsset = document.createElement('div');
+            newFinancialAsset.className = 'financial-asset-item grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-3 bg-gray-50 rounded-md';
+            newFinancialAsset.innerHTML = `
+                <div>
+                    <label class="form-label" for="asset-type-${financialAssetCount}">资产类型</label>
+                    <select class="form-select" id="asset-type-${financialAssetCount}">
+                        <option value="savings">活期存款</option>
+                        <option value="fixed-deposit">定期存款</option>
+                        <option value="money-market">货币基金</option>
+                        <option value="fund">基金</option>
+                        <option value="stock">股票</option>
+                        <option value="bond">债券</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="asset-amount-${financialAssetCount}">金额(元)</label>
+                    <input type="number" id="asset-amount-${financialAssetCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="asset-liquidity-${financialAssetCount}">流动性</label>
+                    <select class="form-select" id="asset-liquidity-${financialAssetCount}">
+                        <option value="high">高 (可随时取用)</option>
+                        <option value="medium">中 (1-30天)</option>
+                        <option value="low">低 (30天以上)</option>
+                    </select>
+                </div>
+            `;
+            financialAssetsContainer.appendChild(newFinancialAsset);
+        });
+        
+        // 添加负债
+        document.getElementById('add-liability').addEventListener('click', () => {
+            liabilityCount++;
+            const newLiability = document.createElement('div');
+            newLiability.className = 'liability-item grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-3 bg-gray-50 rounded-md';
+            newLiability.innerHTML = `
+                <div>
+                    <label class="form-label" for="liability-type-${liabilityCount}">负债类型</label>
+                    <select class="form-select" id="liability-type-${liabilityCount}">
+                        <option value="mortgage">房贷</option>
+                        <option value="car-loan">车贷</option>
+                        <option value="credit-card">信用卡欠款</option>
+                        <option value="consumer-loan">消费贷</option>
+                        <option value="business-loan">经营贷</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="liability-amount-${liabilityCount}">总金额(元)</label>
+                    <input type="number" id="liability-amount-${liabilityCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="liability-monthly-${liabilityCount}">月还款额(元)</label>
+                    <input type="number" id="liability-monthly-${liabilityCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="liability-term-${liabilityCount}">剩余期限(月)</label>
+                    <input type="number" id="liability-term-${liabilityCount}" class="form-input" min="0">
+                </div>
+            `;
+            liabilitiesContainer.appendChild(newLiability);
+        });
+        
+        // 添加保险
+        document.getElementById('add-insurance').addEventListener('click', () => {
+            insuranceCount++;
+            const newInsurance = document.createElement('div');
+            newInsurance.className = 'insurance-item grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-3 bg-gray-50 rounded-md';
+            newInsurance.innerHTML = `
+                <div>
+                    <label class="form-label" for="insurance-person-${insuranceCount}">被保险人</label>
+                    <input type="text" id="insurance-person-${insuranceCount}" class="form-input" placeholder="例如：张先生">
+                </div>
+                <div>
+                    <label class="form-label" for="insurance-type-${insuranceCount}">保险类型</label>
+                    <select class="form-select" id="insurance-type-${insuranceCount}">
+                        <option value="medical">医疗保险</option>
+                        <option value="critical-illness">重大疾病保险</option>
+                        <option value="life">人寿保险</option>
+                        <option value="accident">意外保险</option>
+                        <option value="disability">伤残保险</option>
+                        <option value="property">财产保险</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="insurance-coverage-${insuranceCount}">保额(万元)</label>
+                    <input type="number" id="insurance-coverage-${insuranceCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="insurance-premium-${insuranceCount}">年保费(元)</label>
+                    <input type="number" id="insurance-premium-${insuranceCount}" class="form-input" min="0">
+                </div>
+            `;
+            insurancesContainer.appendChild(newInsurance);
+        });
+        
+        // 添加投资
+        document.getElementById('add-investment').addEventListener('click', () => {
+            investmentCount++;
+            const newInvestment = document.createElement('div');
+            newInvestment.className = 'investment-item grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-3 bg-gray-50 rounded-md';
+            newInvestment.innerHTML = `
+                <div>
+                    <label class="form-label" for="investment-type-${investmentCount}">投资类型</label>
+                    <select class="form-select" id="investment-type-${investmentCount}">
+                        <option value="stock">股票</option>
+                        <option value="fund">基金</option>
+                        <option value="bond">债券</option>
+                        <option value="real-estate">房产投资</option>
+                        <option value="crypto">加密货币</option>
+                        <option value="business">实业投资</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="investment-amount-${investmentCount}">投资金额(元)</label>
+                    <input type="number" id="investment-amount-${investmentCount}" class="form-input" min="0">
+                </div>
+                <div>
+                    <label class="form-label" for="investment-return-${investmentCount}">预期年化收益(%)</label>
+                    <input type="number" id="investment-return-${investmentCount}" class="form-input" min="0" step="0.1">
+                </div>
+                <div>
+                    <label class="form-label" for="investment-risk-${investmentCount}">风险等级</label>
+                    <select class="form-select" id="investment-risk-${investmentCount}">
+                        <option value="low">低风险</option>
+                        <option value="medium">中风险</option>
+                        <option value="high">高风险</option>
+                    </select>
+                </div>
+            `;
+            investmentsContainer.appendChild(newInvestment);
+        });
+        
+        // 生成报告
+        generateReportBtn.addEventListener('click', () => {
+            // 收集表单数据
+            const formData = collectFormData();
+            
+            // 验证必要数据
+            if (!validateFormData(formData)) {
+                return;
+            }
+            
+            // 分析数据并生成风险评估
+            const riskAssessment = analyzeRisk(formData);
+            
+            // 生成报告HTML
+            generateReportHTML(formData, riskAssessment);
+            
+            // 显示报告
+            reportPlaceholder.classList.add('hidden');
+            reportContent.classList.remove('hidden');
+            reportActions.classList.remove('hidden');
+            
+            // 滚动到报告区域
+            document.querySelector('#report-content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            showNotification('成功', '风险诊断报告已生成', 'success');
+        });
+        
+        // 收集表单数据
+        function collectFormData() {
+            // 基本信息
+            const basicInfo = {
+                familyName: document.getElementById('family-name').value,
+                familySize: parseInt(document.getElementById('family-size').value) || 0,
+                childrenCount: parseInt(document.getElementById('children-count').value) || 0,
+                elderlyCount: parseInt(document.getElementById('elderly-count').value) || 0,
+                familyDescription: document.getElementById('family-description').value
+            };
+            
+            // 收入情况
+            const incomeInfo = {
+                monthlyIncome: parseInt(document.getElementById('monthly-income').value) || 0,
+                monthlyExpense: parseInt(document.getElementById('monthly-expense').value) || 0,
+                sources: []
+            };
+            
+            for (let i = 1; i <= incomeSourceCount; i++) {
+                const type = document.getElementById(`income-type-${i}`).value;
+                const amount = parseInt(document.getElementById(`income-amount-${i}`).value) || 0;
+                const stability = document.getElementById(`income-stability-${i}`).value;
+                
+                if (amount > 0) {
+                    incomeInfo.sources.push({ type, amount, stability });
+                }
+            }
+            
+            // 资产情况
+            const assetInfo = {
+                properties: [],
+                financialAssets: []
+            };
+            
+            // 房产
+            for (let i = 1; i <= propertyCount; i++) {
+                const type = document.getElementById(`property-type-${i}`).value;
+                const value = parseInt(document.getElementById(`property-value-${i}`).value) || 0;
+                const status = document.getElementById(`property-status-${i}`).value;
+                
+                if (value > 0) {
+                    assetInfo.properties.push({ type, value, status });
+                }
+            }
+            
+            // 金融资产
+            for (let i = 1; i <= financialAssetCount; i++) {
+                const type = document.getElementById(`asset-type-${i}`).value;
+                const amount = parseInt(document.getElementById(`asset-amount-${i}`).value) || 0;
+                const liquidity = document.getElementById(`asset-liquidity-${i}`).value;
+                
+                if (amount > 0) {
+                    assetInfo.financialAssets.push({ type, amount, liquidity });
+                }
+            }
+            
+            // 负债情况
+            const liabilityInfo = {
+                liabilities: []
+            };
+            
+            for (let i = 1; i <= liabilityCount; i++) {
+                const type = document.getElementById(`liability-type-${i}`).value;
+                const amount = parseInt(document.getElementById(`liability-amount-${i}`).value) || 0;
+                const monthly = parseInt(document.getElementById(`liability-monthly-${i}`).value) || 0;
+                const term = parseInt(document.getElementById(`liability-term-${i}`).value) || 0;
+                
+                if (amount > 0) {
+                    liabilityInfo.liabilities.push({ type, amount, monthly, term });
+                }
+            }
+            
+            // 保险情况
+            const insuranceInfo = {
+                insurances: []
+            };
+            
+            for (let i = 1; i <= insuranceCount; i++) {
+                const person = document.getElementById(`insurance-person-${i}`).value;
+                const type = document.getElementById(`insurance-type-${i}`).value;
+                const coverage = parseInt(document.getElementById(`insurance-coverage-${i}`).value) || 0;
+                const premium = parseInt(document.getElementById(`insurance-premium-${i}`).value) || 0;
+                
+                if (person && coverage > 0) {
+                    insuranceInfo.insurances.push({ person, type, coverage, premium });
+                }
+            }
+            
+            // 投资情况
+            const investmentInfo = {
+                investments: []
+            };
+            
+            for (let i = 1; i <= investmentCount; i++) {
+                const type = document.getElementById(`investment-type-${i}`).value;
+                const amount = parseInt(document.getElementById(`investment-amount-${i}`).value) || 0;
+                const returnRate = parseFloat(document.getElementById(`investment-return-${i}`).value) || 0;
+                const risk = document.getElementById(`investment-risk-${i}`).value;
+                
+                if (amount > 0) {
+                    investmentInfo.investments.push({ type, amount, returnRate, risk });
+                }
+            }
+            
+            // 其他信息
+            const otherInfo = {
+                emergencyFund: parseInt(document.getElementById('emergency-fund').value) || 0,
+                financialGoals: document.getElementById('financial-goals').value,
+                concerns: document.getElementById('concerns').value,
+                otherInfo: document.getElementById('other-info').value
+            };
+            
+            return {
+                basicInfo,
+                incomeInfo,
+                assetInfo,
+                liabilityInfo,
+                insuranceInfo,
+                investmentInfo,
+                otherInfo
+            };
+        }
+        
+        // 验证表单数据
+        function validateFormData(data) {
+            // 检查基本信息
+            if (!data.basicInfo.familyName) {
+                showNotification('错误', '请填写家庭名称或户主姓名', 'error');
+                return false;
+            }
+            
+            // 检查收入信息
+            if (data.incomeInfo.monthlyIncome <= 0) {
+                showNotification('错误', '请填写有效的月总收入', 'error');
+                return false;
+            }
+            
+            if (data.incomeInfo.monthlyExpense <= 0) {
+                showNotification('错误', '请填写有效的月总支出', 'error');
+                return false;
+            }
+            
+            // 检查至少有一项收入来源
+            if (data.incomeInfo.sources.length === 0) {
+                showNotification('错误', '请至少填写一项收入来源', 'error');
+                return false;
+            }
+            
+            return true;
+        }
+        
+        // 分析风险
+        function analyzeRisk(data) {
+            // 计算总收入和总支出
+            const totalMonthlyIncome = data.incomeInfo.monthlyIncome;
+            const totalMonthlyExpense = data.incomeInfo.monthlyExpense;
+            
+            // 计算月度结余
+            const monthlySurplus = totalMonthlyIncome - totalMonthlyExpense;
+            
+            // 计算总资产和总负债
+            let totalAssets = 0;
+            // 房产价值（转换为元）
+            data.assetInfo.properties.forEach(prop => {
+                totalAssets += prop.value * 10000;
+            });
+            // 金融资产
+            data.assetInfo.financialAssets.forEach(asset => {
+                totalAssets += asset.amount;
+            });
+            
+            // 总负债
+            let totalLiabilities = 0;
+            let totalMonthlyDebtPayment = 0;
+            data.liabilityInfo.liabilities.forEach(liab => {
+                totalLiabilities += liab.amount;
+                totalMonthlyDebtPayment += liab.monthly;
+            });
+            
+            // 计算净资产
+            const netWorth = totalAssets - totalLiabilities;
+            
+            // 计算负债率
+            const debtRatio = totalAssets > 0 ? (totalLiabilities / totalAssets) * 100 : 0;
+            
+            // 计算应急资金可支撑月数
+            const emergencyMonths = totalMonthlyExpense > 0 ? data.otherInfo.emergencyFund / totalMonthlyExpense : 0;
+            
+            // 风险识别
+            const risks = [];
+            
+            // 收入风险
+            if (monthlySurplus < 0) {
+                risks.push({
+                    category: '收支风险',
+                    title: '月度支出超过收入',
+                    description: `家庭月度支出(${formatCurrency(totalMonthlyExpense)})超过月度收入(${formatCurrency(totalMonthlyIncome)})，长期可能导致负债增加。`,
+                    level: 'high',
+                    suggestion: '削减非必要开支，寻找增加收入的途径，建立月度预算并严格执行。'
+                });
+            }
+            
+            // 债务风险
+            if (debtRatio > 50) {
+                risks.push({
+                    category: '债务风险',
+                    title: '负债率过高',
+                    description: `家庭负债率为${debtRatio.toFixed(1)}%，超过50%的安全线，财务压力较大。`,
+                    level: 'high',
+                    suggestion: '优先偿还高利率债务，控制新增负债，考虑通过增加收入加速还债。'
+                });
+            } else if (debtRatio > 30) {
+                risks.push({
+                    category: '债务风险',
+                    title: '负债率偏高',
+                    description: `家庭负债率为${debtRatio.toFixed(1)}%，处于30%-50%之间，需要关注债务变化。`,
+                    level: 'medium',
+                    suggestion: '保持债务稳定，避免新增高息负债，逐步降低负债率至30%以下。'
+                });
+            }
+            
+            // 债务收入比
+            const debtToIncomeRatio = totalMonthlyIncome > 0 ? (totalMonthlyDebtPayment / totalMonthlyIncome) * 100 : 0;
+            if (debtToIncomeRatio > 40) {
+                risks.push({
+                    category: '债务风险',
+                    title: '债务收入比过高',
+                    description: `每月债务偿还占收入的${debtToIncomeRatio.toFixed(1)}%，超过40%的安全线，财务弹性低。`,
+                    level: 'high',
+                    suggestion: '减少债务支出，考虑债务重组或延长还款期限降低月供，增加收入来源。'
+                });
+            }
+            
+            // 应急资金风险
+            if (emergencyMonths < 3) {
+                risks.push({
+                    category: '流动性风险',
+                    title: '应急资金不足',
+                    description: `应急资金仅能支撑${emergencyMonths.toFixed(1)}个月支出，低于3-6个月的安全标准。`,
+                    level: 'high',
+                    suggestion:  '优先积累应急资金，目标为3-6个月家庭总支出，存放在活期存款或货币基金等易变现账户。'
+                });
+            } else if (emergencyMonths < 6) {
+                risks.push({
+                    category: '流动性风险',
+                    title: '应急资金尚可',
+                    description: `应急资金能支撑${emergencyMonths.toFixed(1)}个月支出，处于3-6个月的安全区间下限。`,
+                    level: 'medium',
+                    suggestion: '继续积累应急资金至6个月家庭支出水平，确保应对突发支出能力。'
+                });
+            }
+            
+            // 保险风险
+            const insuredPersons = new Set();
+            data.insuranceInfo.insurances.forEach(ins => {
+                insuredPersons.add(ins.person);
+            });
+            
+            if (insuredPersons.size < data.basicInfo.familySize) {
+                risks.push({
+                    category: '保障风险',
+                    title: '家庭成员保障不足',
+                    description: `家庭共有${data.basicInfo.familySize}人，但只有${insuredPersons.size}人有保险保障。`,
+                    level: 'high',
+                    suggestion: '为所有家庭成员配置基础保险，优先为家庭经济支柱配置充足保障。'
+                });
+            }
+            
+            // 检查是否有重大疾病保险
+            const hasCriticalIllnessInsurance = data.insuranceInfo.insurances.some(ins => 
+                ins.type === 'critical-illness'
+            );
+            
+            if (!hasCriticalIllnessInsurance) {
+                risks.push({
+                    category: '保障风险',
+                    title: '缺乏重大疾病保障',
+                    description: '家庭未配置重大疾病保险，一旦发生重大疾病可能对家庭财务造成严重冲击。',
+                    level: 'high',
+                    suggestion: '为家庭主要成员配置重大疾病保险，保额建议为家庭年收入的3-5倍。'
+                });
+            }
+            
+            // 投资风险
+            let highRiskInvestmentRatio = 0;
+            let totalInvestment = 0;
+            
+            data.investmentInfo.investments.forEach(inv => {
+                totalInvestment += inv.amount;
+                if (inv.risk === 'high') {
+                    highRiskInvestmentRatio += inv.amount;
+                }
+            });
+            
+            if (totalInvestment > 0) {
+                highRiskInvestmentRatio = (highRiskInvestmentRatio / totalInvestment) * 100;
+                
+                if (highRiskInvestmentRatio > 50) {
+                    risks.push({
+                        category: '投资风险',
+                        title: '高风险投资占比过高',
+                        description: `高风险投资占总投资的${highRiskInvestmentRatio.toFixed(1)}%，超过50%，整体投资组合风险较高。`,
+                        level: 'high',
+                        suggestion: '降低高风险投资比例，增加中低风险资产配置，实现投资组合多元化。'
+                    });
+                }
+            }
+            
+            // 收入来源单一风险
+            if (data.incomeInfo.sources.length === 1) {
+                risks.push({
+                    category: '收入风险',
+                    title: '收入来源单一',
+                    description: '家庭收入来源仅有1项，一旦该来源中断将严重影响家庭财务。',
+                    level: 'high',
+                    suggestion: '开拓多元化收入来源，增加被动收入，降低对单一收入来源的依赖。'
+                });
+            }
+            
+            // 按风险等级排序
+            risks.sort((a, b) => {
+                const riskLevels = { 'high': 3, 'medium': 2, 'low': 1 };
+                return riskLevels[b.level] - riskLevels[a.level];
+            });
+            
+            return {
+                summary: {
+                    totalMonthlyIncome,
+                    totalMonthlyExpense,
+                    monthlySurplus,
+                    totalAssets,
+                    totalLiabilities,
+                    netWorth,
+                    debtRatio,
+                    emergencyMonths,
+                    debtToIncomeRatio,
+                    highRiskInvestmentRatio
+                },
+                risks: risks,
+                strengths: identifyStrengths(data, risks)
+            };
+        }
+        
+        // 识别优势
+        function identifyStrengths(data, risks) {
+            const strengths = [];
+            
+            // 检查是否有月度结余
+            if (data.incomeInfo.monthlyIncome > data.incomeInfo.monthlyExpense) {
+                strengths.push('家庭月度有结余，具备储蓄和投资能力');
+            }
+            
+            // 检查负债率是否健康
+            const totalAssets = data.assetInfo.properties.reduce((sum, prop) => sum + prop.value * 10000, 0) +
+                              data.assetInfo.financialAssets.reduce((sum, asset) => sum + asset.amount, 0);
+            const totalLiabilities = data.liabilityInfo.liabilities.reduce((sum, liab) => sum + liab.amount, 0);
+            const debtRatio = totalAssets > 0 ? (totalLiabilities / totalAssets) * 100 : 0;
+            
+            if (debtRatio <= 30) {
+                strengths.push(`家庭负债率为${debtRatio.toFixed(1)}%，处于健康水平`);
+            }
+            
+            // 检查应急资金是否充足
+            const emergencyMonths = data.incomeInfo.monthlyExpense > 0 ? data.otherInfo.emergencyFund / data.incomeInfo.monthlyExpense : 0;
+            if (emergencyMonths >= 6) {
+                strengths.push(`应急资金充足，可支撑${emergencyMonths.toFixed(1)}个月支出`);
+            }
+            
+            // 检查保险覆盖情况
+            const insuredPersons = new Set();
+            data.insuranceInfo.insurances.forEach(ins => {
+                insuredPersons.add(ins.person);
+            });
+            
+            if (insuredPersons.size === data.basicInfo.familySize) {
+                strengths.push('所有家庭成员均有保险保障');
+            }
+            
+            // 检查收入来源多样性
+            if (data.incomeInfo.sources.length >= 3) {
+                strengths.push(`收入来源多元化，有${data.incomeInfo.sources.length}项不同收入来源`);
+            }
+            
+            return strengths;
+        }
+        
+        // 生成报告HTML
+        function generateReportHTML(formData, riskAssessment) {
+            const { summary, risks, strengths } = riskAssessment;
+            const { basicInfo } = formData;
+            
+            // 格式化日期
+            const today = new Date();
+            const formattedDate = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+            
+            // 生成报告内容
+            let reportHTML = `
+                <div class="border-b border-gray-200 pb-4 mb-4">
+                    <h4 class="text-center text-xl font-bold mb-1">${basicInfo.familyName} 家庭风险诊断报告</h4>
+                    <p class="text-center text-gray-500 text-sm">生成日期：${formattedDate}</p>
+                </div>
+                
+                <div class="mb-6">
+                    <h4 class="font-semibold text-lg mb-3 flex items-center">
+                        <i class="fa-solid fa-user-group text-primary mr-2"></i> 家庭概况
+                    </h4>
+                    <ul class="space-y-2 text-gray-700">
+                        <li><span class="font-medium">家庭成员数量：</span>${basicInfo.familySize}人</li>
+                        <li><span class="font-medium">未成年子女：</span>${basicInfo.childrenCount}人</li>
+                        <li><span class="font-medium">需要赡养的老人：</span>${basicInfo.elderlyCount}人</li>
+                        ${basicInfo.familyDescription ? `<li><span class="font-medium">家庭情况说明：</span>${basicInfo.familyDescription}</li>` : ''}
+                    </ul>
+                </div>
+                
+                <div class="mb-6">
+                    <h4 class="font-semibold text-lg mb-3 flex items-center">
+                        <i class="fa-solid fa-chart-pie text-primary mr-2"></i> 财务状况摘要
+                    </h4>
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">月总收入</p>
+                            <p class="font-medium">${formatCurrency(summary.totalMonthlyIncome)}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">月总支出</p>
+                            <p class="font-medium">${formatCurrency(summary.totalMonthlyExpense)}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">月度结余</p>
+                            <p class="font-medium ${summary.monthlySurplus >= 0 ? 'text-success' : 'text-danger'}">${formatCurrency(summary.monthlySurplus)}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">总资产</p>
+                            <p class="font-medium">${formatCurrency(summary.totalAssets)}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">总负债</p>
+                            <p class="font-medium">${formatCurrency(summary.totalLiabilities)}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">净资产</p>
+                            <p class="font-medium">${formatCurrency(summary.netWorth)}</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">负债率</p>
+                            <p class="font-medium ${summary.debtRatio > 50 ? 'text-danger' : summary.debtRatio > 30 ? 'text-warning' : 'text-success'}">${summary.debtRatio.toFixed(1)}%</p>
+                        </div>
+                        <div class="bg-gray-50 p-3 rounded-md">
+                            <p class="text-gray-500">应急资金可支撑</p>
+                            <p class="font-medium ${summary.emergencyMonths < 3 ? 'text-danger' : summary.emergencyMonths < 6 ? 'text-warning' : 'text-success'}">${summary.emergencyMonths.toFixed(1)}个月</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 家庭财务优势
+            if (strengths.length > 0) {
+                reportHTML += `
+                    <div class="mb-6">
+                        <h4 class="font-semibold text-lg mb-3 flex items-center">
+                            <i class="fa-solid fa-check-circle text-success mr-2"></i> 家庭财务优势
+                        </h4>
+                        <ul class="space-y-2 text-gray-700">
+                            ${strengths.map(strength => `<li class="flex items-start">
+                                <i class="fa-solid fa-check text-success mt-1 mr-2"></i>
+                                <span>${strength}</span>
+                            </li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            // 风险识别与建议
+            reportHTML += `
+                <div class="mb-6">
+                    <h4 class="font-semibold text-lg mb-3 flex items-center">
+                        <i class="fa-solid fa-exclamation-triangle text-warning mr-2"></i> 风险识别与管理建议
+                    </h4>
+            `;
+            
+            if (risks.length === 0) {
+                reportHTML += `
+                    <div class="bg-green-50 p-4 rounded-md border border-green-100">
+                        <p class="text-green-800">恭喜！您的家庭财务状况良好，未发现明显风险点。建议保持现有财务习惯，定期进行风险评估。</p>
+                    </div>
+                `;
+            } else {
+                // 按风险等级分组
+                const highRisks = risks.filter(risk => risk.level === 'high');
+                const mediumRisks = risks.filter(risk => risk.level === 'medium');
+                const lowRisks = risks.filter(risk => risk.level === 'low');
+                
+                if (highRisks.length > 0) {
+                    reportHTML += `
+                        <div class="mb-4">
+                            <h5 class="font-medium text-danger mb-2">高优先级风险 (${highRisks.length})</h5>
+                            <div class="space-y-3">
+                                ${highRisks.map(risk => `
+                                    <div class="bg-red-50 p-3 rounded-md border border-red-100">
+                                        <div class="flex items-center mb-1">
+                                            <span class="risk-tag bg-red-100 text-red-800 mr-2">${risk.category}</span>
+                                            <h6 class="font-medium">${risk.title}</h6>
+                                        </div>
+                                        <p class="text-sm text-gray-700 mb-2">${risk.description}</p>
+                                        <div class="text-sm">
+                                            <span class="font-medium text-gray-800">建议：</span>
+                                            <span>${risk.suggestion}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (mediumRisks.length > 0) {
+                    reportHTML += `
+                        <div class="mb-4">
+                            <h5 class="font-medium text-warning mb-2">中优先级风险 (${mediumRisks.length})</h5>
+                            <div class="space-y-3">
+                                ${mediumRisks.map(risk => `
+                                    <div class="bg-yellow-50 p-3 rounded-md border border-yellow-100">
+                                        <div class="flex items-center mb-1">
+                                            <span class="risk-tag bg-yellow-100 text-yellow-800 mr-2">${risk.category}</span>
+                                            <h6 class="font-medium">${risk.title}</h6>
+                                        </div>
+                                        <p class="text-sm text-gray-700 mb-2">${risk.description}</p>
+                                        <div class="text-sm">
+                                            <span class="font-medium text-gray-800">建议：</span>
+                                            <span>${risk.suggestion}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                if (lowRisks.length > 0) {
+                    reportHTML += `
+                        <div>
+                            <h5 class="font-medium text-blue-500 mb-2">低优先级风险 (${lowRisks.length})</h5>
+                            <div class="space-y-3">
+                                ${lowRisks.map(risk => `
+                                    <div class="bg-blue-50 p-3 rounded-md border border-blue-100">
+                                        <div class="flex items-center mb-1">
+                                            <span class="risk-tag bg-blue-100 text-blue-800 mr-2">${risk.category}</span>
+                                            <h6 class="font-medium">${risk.title}</h6>
+                                        </div>
+                                        <p class="text-sm text-gray-700 mb-2">${risk.description}</p>
+                                        <div class="text-sm">
+                                            <span class="font-medium text-gray-800">建议：</span>
+                                            <span>${risk.suggestion}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            
+            reportHTML += `</div>`;
+            
+            // 综合建议
+            reportHTML += `
+                <div class="mb-6">
+                    <h4 class="font-semibold text-lg mb-3 flex items-center">
+                        <i class="fa-solid fa-lightbulb text-yellow-500 mr-2"></i> 综合财务规划建议
+                    </h4>
+                    <div class="bg-gray-50 p-4 rounded-md">
+                        <ul class="space-y-2 text-gray-700 text-sm">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-angle-right text-primary mt-1 mr-2"></i>
+                                <span>建立月度预算计划，严格控制支出，确保月度有结余用于储蓄和投资。</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-angle-right text-primary mt-1 mr-2"></i>
+                                <span>确保应急资金充足（3-6个月家庭支出），存放在易变现的低风险账户中。</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-angle-right text-primary mt-1 mr-2"></i>
+                                <span>为家庭成员配置合适的保险保障，优先配置医疗险和重疾险，经济支柱需额外配置寿险。</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-angle-right text-primary mt-1 mr-2"></i>
+                                <span>根据家庭风险承受能力，构建多元化投资组合，避免过度集中于单一资产类别。</span>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-angle-right text-primary mt-1 mr-2"></i>
+                                <span>定期（建议每半年）回顾家庭财务状况，调整财务计划以适应家庭变化和目标达成情况。</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            // 财务目标与行动计划
+            if (formData.otherInfo.financialGoals) {
+                reportHTML += `
+                    <div>
+                        <h4 class="font-semibold text-lg mb-3 flex items-center">
+                            <i class="fa-solid fa-bullseye text-primary mr-2"></i> 财务目标与行动计划
+                        </h4>
+                        <div class="bg-gray-50 p-4 rounded-md">
+                            <p class="mb-3"><span class="font-medium">您的家庭财务目标：</span>${formData.otherInfo.financialGoals}</p>
+                            <p class="text-sm text-gray-700">建议根据上述风险诊断结果和综合建议，制定详细的行动计划，分步骤实现家庭财务目标。可考虑咨询专业财务顾问，获得个性化的财务规划方案。</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            reportContent.innerHTML = reportHTML;
+        }
+        
+        // 保存数据到本地存储
+        saveBtn.addEventListener('click', () => {
+            const formData = collectFormData();
+            localStorage.setItem('familyRiskAssessmentData', JSON.stringify(formData));
+            showNotification('成功', '数据已保存', 'success');
+        });
+        
+        // 从本地存储加载数据
+        function loadFromLocalStorage() {
+            const savedData = localStorage.getItem('familyRiskAssessmentData');
+            if (savedData) {
+                try {
+                    const formData = JSON.parse(savedData);
+                    populateFormData(formData);
+                    showNotification('信息', '已加载保存的数据', 'info');
+                } catch (e) {
+                    console.error('Failed to load saved data:', e);
+                }
+            }
+        }
+        
+        // 填充表单数据
+        function populateFormData(data) {
+            // 基本信息
+            document.getElementById('family-name').value = data.basicInfo.familyName || '';
+            document.getElementById('family-size').value = data.basicInfo.familySize || 3;
+            document.getElementById('children-count').value = data.basicInfo.childrenCount || 0;
+            document.getElementById('elderly-count').value = data.basicInfo.elderlyCount || 0;
+            document.getElementById('family-description').value = data.basicInfo.familyDescription || '';
+            
+            // 收入情况
+            document.getElementById('monthly-income').value = data.incomeInfo.monthlyIncome || '';
+            document.getElementById('monthly-expense').value = data.incomeInfo.monthlyExpense || '';
+            
+            // 先清除现有收入来源（保留第一个）
+            while (incomeSourcesContainer.children.length > 1) {
+                incomeSourcesContainer.removeChild(incomeSourcesContainer.lastChild);
+                incomeSourceCount--;
+            }
+            
+            // 添加并填充收入来源
+            data.incomeInfo.sources.forEach((source, index) => {
+                if (index === 0) {
+                    // 填充第一个
+                    document.getElementById('income-type-1').value = source.type;
+                    document.getElementById('income-amount-1').value = source.amount;
+                    document.getElementById('income-stability-1').value = source.stability;
+                } else {
+                    // 添加新的并填充
+                    document.getElementById('add-income-source').click();
+                    document.getElementById(`income-type-${incomeSourceCount}`).value = source.type;
+                    document.getElementById(`income-amount-${incomeSourceCount}`).value = source.amount;
+                    document.getElementById(`income-stability-${incomeSourceCount}`).value = source.stability;
+                }
+            });
+            
+            // 其他表单数据的填充逻辑类似，省略...
+            
+            // 其他信息
+            document.getElementById('emergency-fund').value = data.otherInfo.emergencyFund || '';
+            document.getElementById('financial-goals').value = data.otherInfo.financialGoals || '';
+            document.getElementById('concerns').value = data.otherInfo.concerns || '';
+            document.getElementById('other-info').value = data.otherInfo.otherInfo || '';
+        }
+        
+        // 导出Excel
+        exportExcelBtn.addEventListener('click', () => {
+            const formData = collectFormData();
+            
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            
+            // 基本信息表
+            const basicInfoData = [
+                ['家庭名称/户主姓名', formData.basicInfo.familyName || ''],
+                ['家庭成员数量', formData.basicInfo.familySize || 0],
+                ['未成年子女数量', formData.basicInfo.childrenCount || 0],
+                ['需要赡养的老人数量', formData.basicInfo.elderlyCount || 0],
+                ['家庭成员情况说明', formData.basicInfo.familyDescription || '']
+            ];
+            const basicInfoWs = XLSX.utils.aoa_to_sheet(basicInfoData);
+            XLSX.utils.book_append_sheet(wb, basicInfoWs, '家庭基本信息');
+            
+            // 收入情况表
+            const incomeHeader = ['收入类型', '月收入金额(元)', '稳定性'];
+            const incomeData = [incomeHeader];
+            formData.incomeInfo.sources.forEach(source => {
+                incomeData.push([
+                    getIncomeTypeText(source.type),
+                    source.amount,
+                    getStabilityText(source.stability)
+                ]);
+            });
+            incomeData.push(['', '', '']);
+            incomeData.push(['月总收入(元)', formData.incomeInfo.monthlyIncome || 0, '']);
+            incomeData.push(['月总支出(元)', formData.incomeInfo.monthlyExpense || 0, '']);
+            const incomeWs = XLSX.utils.aoa_to_sheet(incomeData);
+            XLSX.utils.book_append_sheet(wb, incomeWs, '收入情况');
+            
+            // 更多表格的创建逻辑...
+            
+            // 生成并下载Excel文件
+            const fileName = `${formData.basicInfo.familyName || '家庭'}财务风险评估表.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showNotification('成功', 'Excel文件已导出', 'success');
+        });
+        
+        // 分享功能
+        shareBtn.addEventListener('click', () => {
+            shareModal.classList.remove('hidden');
+        });
+        
+        closeShareModal.addEventListener('click', () => {
+            shareModal.classList.add('hidden');
+        });
+        
+        copyLinkBtn.addEventListener('click', () => {
+            shareLinkInput.select();
+            document.execCommand('copy');
+            showNotification('成功', '链接已复制', 'success');
+            shareModal.classList.add('hidden');
+        });
+        
+        // 下载报告
+        downloadReportBtn.addEventListener('click', () => {
+            // 简单实现：将报告内容导出为HTML
+            const reportHTML = `
+                <!DOCTYPE html>
+                <html lang="zh-CN">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>家庭风险诊断报告</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 800px; margin: 0 auto; }
+                        h1, h2, h3, h4 { color: #2563eb; }
+                        .risk-tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+                        .border-b { border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px; }
+                        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+                        .bg-gray-50 { background-color: #f9fafb; padding: 10px; border-radius: 6px; }
+                        .text-danger { color: #ef4444; }
+                        .text-warning { color: #f59e0b; }
+                        .text-success { color: #10b981; }
+                        .space-y-2 > * { margin-bottom: 8px; }
+                    </style>
+                </head>
+                <body>
+                    ${reportContent.innerHTML}
+                </body>
+                </html>
+            `;
+            
+            const blob = new Blob([reportHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${document.getElementById('family-name').value || '家庭'}风险诊断报告.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification('成功', '报告已下载', 'success');
+        });
+        
+        // 打印报告
+        printReportBtn.addEventListener('click', () => {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="zh-CN">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>家庭风险诊断报告</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 800px; margin: 0 auto; }
+                        h1, h2, h3, h4 { color: #2563eb; }
+                        .risk-tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+                        .border-b { border-bottom: 1px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 10px; }
+                        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+                        .bg-gray-50 { background-color: #f9fafb; padding: 10px; border-radius: 6px; }
+                        .text-danger { color: #ef4444; }
+                        .text-warning { color: #f59e0b; }
+                        .text-success { color: #10b981; }
+                        .space-y-2 > * { margin-bottom: 8px; }
+                        @media print {
+                            body { padding: 0; }
+                            .no-print { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${reportContent.innerHTML}
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                            setTimeout(function() { window.close(); }, 100);
+                        }
+                    </script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        });
+        
+        // 显示通知
+        function showNotification(title, message, type) {
+            notificationMessage.textContent = `${title}: ${message}`;
+            
+            // 设置图标和样式
+            if (type === 'success') {
+                notification.className = 'fixed bottom-4 right-4 p-4 rounded-lg shadow-lg transform transition-all duration-300 translate-y-0 opacity-100 z-50 flex items-center bg-green-50 text-green-800 border-l-4 border-green-400';
+                notificationIcon.className = 'fa-solid fa-check-circle text-green-500 mr-2';
+            } else if (type === 'error') {
+                notification.className = 'fixed bottom-4 right-4 p-4 rounded-lg shadow-lg transform transition-all duration-300 translate-y-0 opacity-100 z-50 flex items-center bg-red-50 text-red-800 border-l-4 border-red-400';
+                notificationIcon.className = 'fa-solid fa-exclamation-circle text-red-500 mr-2';
+            } else if (type === 'info') {
+                notification.className = 'fixed bottom-4 right-4 p-4 rounded-lg shadow-lg transform transition-all duration-300 translate-y-0 opacity-100 z-50 flex items-center bg-blue-50 text-blue-800 border-l-4 border-blue-400';
+                notificationIcon.className = 'fa-solid fa-info-circle text-blue-500 mr-2';
+            }
+            
+            // 3秒后隐藏通知
+            setTimeout(() => {
+                notification.style.transform = 'translateY(200px)';
+                notification.style.opacity = '0';
+            }, 3000);
+        }
+        
+        // 格式化货币
+        function formatCurrency(amount) {
+            return '¥' + amount.toLocaleString('zh-CN');
+        }
+        
+        // 收入类型文本转换
+        function getIncomeTypeText(type) {
+            const types = {
+                'salary': '工资',
+                'bonus': '奖金',
+                'business': '经营收入',
+                'rent': '租金收入',
+                'investment': '投资收益',
+                'pension': '退休金',
+                'other': '其他'
+            };
+            return types[type] || type;
+        }
+        
+        // 稳定性文本转换
+        function getStabilityText(stability) {
+            const stabilities = {
+                'stable': '稳定',
+                'relatively-stable': '较稳定',
+                'unstable': '不稳定'
+            };
+            return stabilities[stability] || stability;
+        }
+    </script>
+</body>
+</html>
